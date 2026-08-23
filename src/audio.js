@@ -12,6 +12,7 @@ const audioState = {
   musicTracks: new Set(),
   musicMode: null,
   musicRetryArmed: false,
+  awaitingGesture: false,
   modeResolver: () => "menu",
   onChange: () => {}
 };
@@ -20,6 +21,10 @@ export function initAudio({ modeResolver, onChange }) {
   audioState.modeResolver = modeResolver || audioState.modeResolver;
   audioState.onChange = onChange || audioState.onChange;
   loadAudioPrefs();
+  // 最初の再生試行はほぼ確実にブラウザに拒否される（起動直後はまだユーザー操作がない）。
+  // その拒否が非同期に確定するのを待ってから待ち構えると、確定するまでの間に
+  // ユーザーが最初に押したクリックを取りこぼす。なので起動直後から先回りして構えておく。
+  armMusicRetry();
 }
 
 export function isAudioOn() {
@@ -59,6 +64,9 @@ function saveAudioPrefs() {
 export function toggleAudio() {
   audioState.audioOn = !audioState.audioOn;
   if (audioState.audioOn) {
+    // ミュート解除の操作そのものが有効なユーザー操作なので、
+    // 「操作待ち」フラグに引っかかって再生をスキップしないようにする。
+    audioState.awaitingGesture = false;
     ensureAudio();
     startMusic(audioState.modeResolver());
   } else {
@@ -71,6 +79,9 @@ export function toggleAudio() {
 export function startMusic(mode = "menu") {
   if (!audioState.audioOn) return;
   if (audioState.musicTrack && audioState.musicMode === mode && !audioState.musicTrack.paused) return;
+  // ブラウザの自動再生ブロックで待たされている間は、再描画のたびに
+  // 無駄な読み込み・再試行を繰り返さない。最初のユーザー操作で retry() が再開する。
+  if (audioState.awaitingGesture) return;
   stopMusic();
   audioState.musicMode = mode;
   const track = new Audio(MUSIC_TRACKS[mode] || MUSIC_TRACKS.menu);
@@ -83,10 +94,12 @@ export function startMusic(mode = "menu") {
   audioState.musicTrack = track;
   track.play().then(() => {
     audioState.audioUnlocked = true;
+    audioState.awaitingGesture = false;
     saveAudioPrefs();
-  }).catch(() => {
+  }).catch((error) => {
     audioState.musicTracks.delete(track);
     if (audioState.musicTrack === track) audioState.musicTrack = null;
+    if (error.name === "NotAllowedError") audioState.awaitingGesture = true;
     armMusicRetry();
   });
 }
@@ -106,6 +119,7 @@ function armMusicRetry() {
   audioState.musicRetryArmed = true;
   const retry = () => {
     audioState.musicRetryArmed = false;
+    audioState.awaitingGesture = false;
     document.removeEventListener("pointerdown", retry);
     document.removeEventListener("keydown", retry);
     audioState.audioUnlocked = true;
