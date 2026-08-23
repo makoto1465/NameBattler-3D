@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#05070f">
+    <title>NameBattler 3D</title>
+    <meta name="description" content="名前から生まれた戦士たちがフル3Dで斬り結ぶブラウザRPGバトル">
+    <link rel="preload" as="fetch" href="vendor/three/build/three.module.js" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/build/three.module.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage">
+        <canvas id="scene"></canvas>
+        <div id="scene-overlay" aria-hidden="true"></div>
+        <div id="vignette" aria-hidden="true"></div>
+      </div>
+      <div id="ui"></div>
+    </div>
+    <div id="loading">
+      <div class="loading-inner">
+        <div class="loading-mark">NB<span>3D</span></div>
+        <p>戦場を組み立てています…</p>
+      </div>
+    </div>
+    <noscript>
+      <p style="color:#e8e2d8;font-family:sans-serif;padding:2rem">
+        このゲームは JavaScript と WebGL を使います。ブラウザの設定で JavaScript を有効にしてください。
+      </p>
+    </noscript>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
